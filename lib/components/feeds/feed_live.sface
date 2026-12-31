@@ -173,6 +173,8 @@
                     }
                   >
                     {#case entry}
+                      {#match %{home_card: component, entry: card}}
+                        <StatelessComponent module={component} entry={card} />
                       {#match %Bonfire.Files.Media{}}
                         {!-- a media feed's row (one per `Media`): the page's own preview when it gives one (eg. a tile in a grid), else a link card --}
                         {#if @custom_preview}

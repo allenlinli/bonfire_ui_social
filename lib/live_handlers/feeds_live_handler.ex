@@ -877,6 +877,8 @@ defmodule Bonfire.Social.Feeds.LiveHandler do
      |> insert_feed(e(feed, :edges, []), opts)}
   end
 
+  def home_mixer, do: Application.get_env(:bonfire_ui_social, :home_mixer)
+
   @spec insert_feed(any(), any(), any()) :: any()
   def insert_feed(socket, feed_edges, opts \\ [])
 
@@ -885,14 +887,14 @@ defmodule Bonfire.Social.Feeds.LiveHandler do
       debug(assigns, "nothing to add, but still should reset")
 
       socket
-      |> insert_feed([], opts)
       |> assign_generic(assigns)
+      |> assign_generic(page_info: nil)
+      |> insert_feed([], opts)
       |> assign_generic(
         previous_page_info: nil,
         page_info: nil,
         loading: false,
-        reloading: false,
-        feed_count: 0
+        reloading: false
       )
     else
       debug(assigns, "nothing to add")
@@ -944,12 +946,21 @@ defmodule Bonfire.Social.Feeds.LiveHandler do
     else
       debug(opts, "insert feed into stream with opts")
 
+      {feed_edges, socket, feed_count} =
+        with true <- is_list(feed_edges) and e(assigns(socket), :feed_name, nil) in [:my, "my"],
+             mixer when is_atom(mixer) and not is_nil(mixer) <- home_mixer(),
+             true <- Bonfire.Common.Extend.module_enabled?(mixer, socket) do
+          {rows, before} = mixer.mix_page(current_user_id(socket), feed_edges, assigns(socket), opts)
+          {rows, assign_generic(socket, home_before: before), length(rows)}
+        else
+          _ -> {feed_edges, socket, e(assigns(socket), :page_info, :page_count, nil) || Enum.count(feed_edges || [])}
+        end
+
       socket
       |> assign_generic(
         loading: false,
         reloading: false,
-        feed_count:
-          e(assigns(socket), :page_info, :page_count, nil) || Enum.count(feed_edges || [])
+        feed_count: feed_count
       )
       |> maybe_stream_insert(:feed, feed_edges || [], opts)
     end

@@ -407,7 +407,7 @@ defmodule Bonfire.UI.Social.FeedLive do
       socket
       |> assign(Map.drop(assigns, [:feed]))
       |> assign(page_info: page_info)
-      |> stream(:feed, feed, reset: true)
+      |> LiveHandler.insert_feed(feed, reset: true)
 
     maybe_subscribe(socket)
     |> ok_socket()
